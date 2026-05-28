@@ -1,65 +1,38 @@
 package ro.tuiasi.pp.lab10.pipeline
 
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.channels.produce
 import kotlinx.coroutines.runBlocking
 
-/**
- * Procesor pipeline pentru liste de întregi, implementat cu canale Kotlin.
- *
- * Pipeline-ul are 3 etape conectate prin canale:
- * 1. **Înmulțire**: fiecare element × alpha
- * 2. **Sortare**: colectarea tuturor elementelor și sortarea lor
- * 3. **Colectare**: returnarea listei finale
- *
- * Etapele rulează concurent în corutine separate, communicate prin `Channel<Int>`.
- */
+@OptIn(ExperimentalCoroutinesApi::class)
 class PipelineProcessor {
 
-    /**
-     * Procesează lista [input] prin pipeline-ul de 3 etape.
-     *
-     * @param input Lista de întregi de procesat
-     * @param alpha Factorul de înmulțire pentru etapa 1
-     * @return Lista rezultat după înmulțire și sortare
-     */
-    fun process(input: List<Int>, alpha: Int): List<Int> = runBlocking {
-        // TODO("De implementat")
-        // Pași de urmat:
-        //
-        // Etapa 1 → Etapa 2: canal de înmulțire
-        // val canalInmultire = Channel<Int>(Channel.BUFFERED)
-        //
-        // Corutina producătoare (Etapa 1):
-        // launch {
-        //     for (element in input) {
-        //         canalInmultire.send(element * alpha)
-        //     }
-        //     canalInmultire.close()
-        // }
-        //
-        // Etapa 2 → Etapa 3: canal de sortare
-        // val canalSortat = Channel<Int>(Channel.BUFFERED)
-        //
-        // Corutina de sortare (Etapa 2):
-        // launch {
-        //     val listaTemp = mutableListOf<Int>()
-        //     for (element in canalInmultire) {
-        //         listaTemp.add(element)
-        //     }
-        //     listaTemp.sort()
-        //     for (element in listaTemp) {
-        //         canalSortat.send(element)
-        //     }
-        //     canalSortat.close()
-        // }
-        //
-        // Etapa 3 — colectare rezultat:
-        // val rezultat = mutableListOf<Int>()
-        // for (element in canalSortat) {
-        //     rezultat.add(element)
-        // }
-        // rezultat
-        TODO("De implementat: pipeline cu 3 etape prin canale Kotlin (înmulțire → sortare → colectare)")
+    private fun CoroutineScope.multiplyStage(numbers: List<Int>, alpha: Int): ReceiveChannel<List<Int>> = produce {
+        val multiplied = numbers.map { it * alpha }
+        send(multiplied)
+    }
+
+
+    private fun CoroutineScope.sortStage(input: ReceiveChannel<List<Int>>): ReceiveChannel<List<Int>> = produce {
+        for (list in input) {
+            send(list.sorted())
+        }
+    }
+
+
+    private suspend fun printStage(input: ReceiveChannel<List<Int>>) {
+        for (list in input) {
+            println("Rezultat final pipeline: $list")
+        }
+    }
+
+
+    fun executePipeline(vector: List<Int>, alpha: Int) = runBlocking {
+        println("Input original: $vector | Multiplicator (alpha): $alpha")
+        val stage1 = multiplyStage(vector, alpha)
+        val stage2 = sortStage(stage1)
+        printStage(stage2)
     }
 }
